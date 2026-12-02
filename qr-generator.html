@@ -37,7 +37,7 @@
       font-size: 14px;
     }
     textarea {
-      height: 85px;
+      height: 110px;
     }
     button {
       padding: 10px 14px;
@@ -53,8 +53,14 @@
     button:hover {
       background: #1d4ed8;
     }
+    .status {
+      font-size: 12px;
+      color: #9aa0a6;
+      margin-top: 6px;
+      min-height: 16px;
+    }
     #qrContainer {
-      margin: 20px auto 12px;
+      margin: 16px auto 12px;
       background: #ffffff;
       padding: 18px;
       width: fit-content;
@@ -73,7 +79,7 @@
 <body>
   <div class="box">
     <h3>QR Code Generator</h3>
-    <textarea id="qrInput" placeholder="Paste your short GitHub Pages URL here..."></textarea>
+    <textarea id="qrInput" placeholder="Paste your XML data here..."></textarea>
 
     <select id="qrVersion">
       <option value="10" selected>Version 10 (57x57 Grid - sam.png Style)</option>
@@ -88,32 +94,79 @@
       <button onclick="downloadHighResPNG()">Download HD PNG</button>
     </div>
 
+    <div class="status" id="statusMsg"></div>
     <div id="qrContainer"></div>
   </div>
 
   <script>
     let currentSvgString = "";
 
-    function generateQR() {
-      const text = document.getElementById("qrInput").value.trim();
-      const typeNumber = parseInt(document.getElementById("qrVersion").value, 10);
-      const container = document.getElementById("qrContainer");
+    function compactXml(input) {
+      // Remove XML comments, declaration if long, and extra whitespace between tags
+      let cleaned = input.replace(/<!--[\s\S]*?-->/g, "");
+      cleaned = cleaned.replace(/<\?xml[\s\S]*?\?>/gi, "");
+      cleaned = cleaned.replace(/>\s+</g, "><").trim();
+      return cleaned;
+    }
 
-      if (!text) {
-        alert("Please enter a URL or text first.");
+    function buildQr(text, version, ecLevel) {
+      const qr = qrcode(version, ecLevel);
+      qr.addData(text);
+      qr.make();
+      return qr;
+    }
+
+    function generateQR() {
+      const rawText = document.getElementById("qrInput").value.trim();
+      const selectedVersion = parseInt(document.getElementById("qrVersion").value, 10);
+      const container = document.getElementById("qrContainer");
+      const statusMsg = document.getElementById("statusMsg");
+
+      if (!rawText) {
+        alert("Please enter XML data first.");
         return;
       }
 
+      const dataToEncode = rawText.includes("<") ? compactXml(rawText) : rawText;
+
       try {
-        const qr = qrcode(typeNumber, 'M');
-        qr.addData(text);
-        qr.make();
+        let qr = null;
+        let usedInfo = "";
+
+        if (selectedVersion === 10) {
+          // Try Version 10 with 'L' first (fits more XML data), then 'M'
+          try {
+            qr = buildQr(dataToEncode, 10, 'L');
+            usedInfo = "Generated on Version 10 (57x57 Grid, ECC-L)";
+          } catch (e1) {
+            // If still slightly larger than Version 10 capacity, automatically step up cleanly
+            for (let v = 11; v <= 20; v++) {
+              try {
+                qr = buildQr(dataToEncode, v, 'L');
+                usedInfo = "XML exceeded Version 10 limit; auto-fitted to Version " + v;
+                break;
+              } catch (e2) {}
+            }
+          }
+        } else if (selectedVersion === 0) {
+          qr = buildQr(dataToEncode, 0, 'M');
+          usedInfo = "Generated with Auto Grid (ECC-M)";
+        } else {
+          qr = buildQr(dataToEncode, selectedVersion, 'M');
+          usedInfo = "Generated on Version " + selectedVersion + " (ECC-M)";
+        }
+
+        if (!qr) {
+          alert("XML data is too large to fit into a standard QR code.");
+          return;
+        }
 
         const svgTag = qr.createSvgTag({ cellSize: 10, margin: 4 });
         currentSvgString = svgTag;
         container.innerHTML = svgTag;
-      } catch (e) {
-        alert("Data is slightly long for this grid version. Try Version 11 or Auto Grid.");
+        statusMsg.textContent = usedInfo;
+      } catch (err) {
+        alert("Unable to generate QR for this input.");
       }
     }
 
