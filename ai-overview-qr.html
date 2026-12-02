@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>XML to AI Overview & QR Generator</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #101214;
+      color: #e8eaed;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      padding: 20px;
+    }
+    .page-grid {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 22px;
+      align-items: start;
+    }
+    .card {
+      background: #1a1c20;
+      border: 1px solid #2c2f36;
+      border-radius: 14px;
+      padding: 20px;
+    }
+    h3 {
+      color: #ffffff;
+      font-size: 16px;
+      margin-bottom: 12px;
+    }
+    textarea, select {
+      width: 100%;
+      background: #111317;
+      color: #e8eaed;
+      border: 1px solid #343841;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    textarea {
+      min-height: 220px;
+      resize: vertical;
+    }
+    select {
+      font-family: inherit;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    button.secondary {
+      background: #2a2d34;
+      border: 1px solid #3e424b;
+    }
+    button.secondary:hover {
+      background: #353942;
+    }
+    .status {
+      font-size: 12px;
+      color: #9aa0a6;
+      margin-bottom: 12px;
+      min-height: 18px;
+    }
+
+    /* Google AI Overview Style Panel */
+    .overview-card {
+      background: #171717;
+      border: 1px solid #2b2d30;
+      border-radius: 16px;
+      padding: 20px;
+    }
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .google-word {
+      font-size: 22px;
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: -0.4px;
+    }
+    .search-box {
+      flex: 1;
+      background: #282a2c;
+      border: 1px solid #3c4043;
+      border-radius: 22px;
+      padding: 9px 14px;
+      font-size: 12px;
+      color: #bdc1c6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tabs {
+      display: flex;
+      gap: 16px;
+      font-size: 13px;
+      color: #9aa0a6;
+      border-bottom: 1px solid #2c2e33;
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+    .tabs span.active {
+      color: #ffffff;
+      font-weight: 600;
+      border-bottom: 2px solid #ffffff;
+      padding-bottom: 8px;
+      margin-bottom: -11px;
+    }
+    .ai-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #e8eaed;
+      margin-bottom: 14px;
+    }
+    .ai-star {
+      color: #8ab4f8;
+      font-size: 16px;
+    }
+    .overview-intro {
+      font-size: 16px;
+      line-height: 1.5;
+      color: #e8eaed;
+      margin-bottom: 16px;
+    }
+    .overview-intro code {
+      background: #282a2c;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 13px;
+      color: #bdc1c6;
+    }
+    .section-heading {
+      font-size: 15px;
+      font-weight: 600;
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+    .bullet-list {
+      list-style: disc;
+      padding-left: 20px;
+      margin-bottom: 18px;
+    }
+    .bullet-list li {
+      font-size: 15px;
+      line-height: 1.65;
+      color: #e8eaed;
+      margin-bottom: 8px;
+    }
+    .bullet-list li strong {
+      color: #ffffff;
+      font-weight: 700;
+    }
+    .privacy-note {
+      font-size: 14px;
+      font-style: italic;
+      color: #bdc1c6;
+      line-height: 1.5;
+      border-top: 1px solid #2b2d30;
+      padding-top: 14px;
+    }
+
+    .qr-box {
+      margin-top: 14px;
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 8px;
+      width: fit-content;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .qr-box svg {
+      width: 240px;
+      height: 240px;
+      display: block;
+      shape-rendering: crispEdges;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Left / XML & QR Generator -->
+    <div class="card">
+      <h3>1. Write / Edit XML Data</h3>
+      <div class="btn-row">
+        <button type="button" class="secondary" onclick="loadSampleXml()">Load Sample XML</button>
+        <button type="button" class="secondary" onclick="clearAll()">Clear</button>
+      </div>
+
+      <textarea id="xmlInput" oninput="syncOverview()" placeholder="Paste XML here..."></textarea>
+
+      <label for="qrVersion" style="display:block;font-size:12px;color:#9aa0a6;margin-bottom:6px;">
+        QR Grid Version
+      </label>
+      <select id="qrVersion">
+        <option value="0" selected>Auto Grid (Recommended for full XML)</option>
+        <option value="10">Version 10 (57x57 Grid)</option>
+        <option value="11">Version 11 (61x61 Grid)</option>
+      </select>
+
+      <div class="btn-row">
+        <button type="button" onclick="generateQR()">Generate QR</button>
+        <button type="button" class="secondary" onclick="downloadSVG()">Download SVG</button>
+        <button type="button" class="secondary" onclick="downloadHighResPNG()">Download HD PNG</button>
+      </div>
+
+      <div class="status" id="statusMsg"></div>
+      <div class="qr-box" id="qrContainer"></div>
+    </div>
+
+    <!-- Right / Google AI Overview Style Preview -->
+    <div class="overview-card">
+      <div class="top-bar">
+        <div class="google-word">Google</div>
+        <div class="search-box" id="searchQueryBar">&lt;?xml version="1.0" encoding="UTF-8" standalone="yes"?&gt;</div>
+      </div>
+
+      <div class="tabs">
+        <span>AI Mode</span>
+        <span class="active">All</span>
+        <span>Maps</span>
+        <span>Images</span>
+        <span>Videos</span>
+      </div>
+
+      <div class="ai-badge">
+        <span class="ai-star">&#10022;</span>
+        <span>AI Overview</span>
+      </div>
+
+      <p class="overview-intro">
+        This is the <strong>decoded XML data</strong> from the QR code (<code>PrintLetterBarcodeData</code>).
+      </p>
+
+      <div class="section-heading">Extracted Details</div>
+      <ul class="bullet-list" id="bulletList"></ul>
+
+      <p class="privacy-note">
+        Note: Since this contains personal identification details, avoid sharing it publicly unless required for verification.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<PrintLetterBarcodeData
+  name="Jahiloor Khan"
+  uid="[Aadhaar Redacted]"
+  building="ELUMALAI HOUSE"
+  street="PONNERI"
+  landmark="PONNERI B.O"
+  vtcName="Jolarpettai S.O"
+  districtName="Tirupathur"
+  stateName="Tamil Nadu"
+  pincode="635851"/>`;
+
+    const LABEL_MAP = {
+      name: "Name",
+      uid: "Masked Aadhaar Number",
+      aadhaar: "Masked Aadhaar Number",
+      building: "House / Building",
+      house: "House / Building",
+      street: "Street / Locality",
+      landmark: "Landmark",
+      vtcName: "Post Office (VTC)",
+      po: "Post Office (VTC)",
+      districtName: "District",
+      district: "District",
+      stateName: "State",
+      state: "State",
+      pincode: "PIN Code"
+    };
+
+    let currentSvgString = "";
+
+    function loadSampleXml() {
+      document.getElementById("xmlInput").value = SAMPLE_XML;
+      syncOverview();
+      generateQR();
+    }
+
+    function clearAll() {
+      document.getElementById("xmlInput").value = "";
+      document.getElementById("bulletList").innerHTML = "";
+      document.getElementById("qrContainer").innerHTML = "";
+      currentSvgString = "";
+      document.getElementById("statusMsg").textContent = "Cleared.";
+    }
+
+    function extractDetails(xmlString) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlString, "application/xml");
+      if (doc.querySelector("parsererror")) {
+        return { error: "XML syntax error. Check quotes or closing tags." };
+      }
+
+      const items = [];
+      const root = doc.documentElement;
+      if (!root) return { items };
+
+      const elements = [root, ...Array.from(root.getElementsByTagName("*"))];
+      elements.forEach(el => {
+        Array.from(el.attributes).forEach(attr => {
+          const label = LABEL_MAP[attr.name] || attr.name;
+          items.push([label, attr.value]);
+        });
+      });
+
+      Array.from(root.children).forEach(child => {
+        const text = (child.textContent || "").trim();
+        if (text && child.children.length === 0) {
+          const key = child.getAttribute("name") || child.tagName;
+          const label = LABEL_MAP[key] || key;
+          items.push([label, text]);
+        }
+      });
+
+      return { items };
+    }
+
+    function syncOverview() {
+      const xmlString = document.getElementById("xmlInput").value.trim();
+      const list = document.getElementById("bulletList");
+      const searchBar = document.getElementById("searchQueryBar");
+      const statusMsg = document.getElementById("statusMsg");
+
+      list.innerHTML = "";
+      if (!xmlString) return;
+
+      searchBar.textContent = xmlString.split("\n")[0] || xmlString;
+
+      const { items, error } = extractDetails(xmlString);
+      if (error) {
+        statusMsg.textContent = error;
+        return;
+      }
+
+      statusMsg.textContent = `${items.length} details extracted.`;
+      items.forEach(([label, value]) => {
+        const li = document.createElement("li");
+        const strong = document.createElement("strong");
+        strong.textContent = label + ": ";
+        li.appendChild(strong);
+        li.appendChild(document.createTextNode(value));
+        list.appendChild(li);
+      });
+    }
+
+    function compactXmlForQr(xmlString) {
+      return xmlString
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .replace(/\s+/g, " ")
+        .replace(/>\s+</g, "><")
+        .replace(/\s+\/>/g, "/>")
+        .trim();
+    }
+
+    function generateQR() {
+      const rawXml = document.getElementById("xmlInput").value.trim();
+      const selectedVersion = parseInt(document.getElementById("qrVersion").value, 10);
+      const container = document.getElementById("qrContainer");
+      const statusMsg = document.getElementById("statusMsg");
+
+      if (!rawXml) {
+        alert("Please paste XML data first.");
+        return;
+      }
+
+      const compact = compactXmlForQr(rawXml);
+
+      try {
+        let qr;
+        if (selectedVersion === 0) {
+          qr = qrcode(0, "M");
+          qr.addData(compact);
+          qr.make();
+          statusMsg.textContent = "QR generated with Auto Grid.";
+        } else {
+          qr = qrcode(selectedVersion, "L");
+          qr.addData(compact);
+          qr.make();
+          statusMsg.textContent = `QR generated on Version ${selectedVersion}.`;
+        }
+
+        const svgTag = qr.createSvgTag({ cellSize: 10, margin: 4 });
+        currentSvgString = svgTag;
+        container.innerHTML = svgTag;
+      } catch (e) {
+        statusMsg.textContent = "XML is slightly long for fixed Version 10; switch to Auto Grid or Version 11.";
+      }
+    }
+
+    function downloadSVG() {
+      if (!currentSvgString) {
+        alert("Generate a QR code first.");
+        return;
+      }
+      const blob = new Blob([currentSvgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "ai-overview-qr.svg";
+      link.click();
+    }
+
+    function downloadHighResPNG() {
+      const svgElement = document.querySelector("#qrContainer svg");
+      if (!svgElement) {
+        alert("Generate a QR code first.");
+        return;
+      }
+
+      const canvas = document.createElement("canvas");
+      const size = 1500;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+
+      const svgData = new XMLSerializer().serializeToString(svgElement);
+      const img = new Image();
+      const svgBlob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+
+      img.onload = function () {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+
+        const pngUrl = canvas.toDataURL("image/png");
+        const link = document.createElement("a");
+        link.href = pngUrl;
+        link.download = "ai-overview-qr-1500px.png";
+        link.click();
+      };
+      img.src = url;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadSampleXml();
+    });
+  </script>
+</body>
+</html>
