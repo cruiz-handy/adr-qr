@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Structured XML & QR Builder</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      background-color: #121212;
+      color: #e8eaed;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      padding: 20px;
+    }
+    .page-grid {
+      max-width: 1050px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+      align-items: start;
+    }
+    .card {
+      background: #1a1b1e;
+      border: 1px solid #2d2f34;
+      border-radius: 12px;
+      padding: 18px;
+    }
+    h2, h3 {
+      color: #ffffff;
+      margin-bottom: 12px;
+    }
+    h3 {
+      font-size: 16px;
+    }
+    h2 {
+      font-size: 19px;
+      margin-top: 14px;
+    }
+    textarea, select {
+      width: 100%;
+      background: #121212;
+      color: #e8eaed;
+      border: 1px solid #35383e;
+      border-radius: 8px;
+      padding: 12px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      margin-bottom: 12px;
+    }
+    textarea {
+      min-height: 220px;
+      resize: vertical;
+    }
+    select {
+      font-family: inherit;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    button.secondary {
+      background: #2b2d33;
+      border: 1px solid #3f434b;
+    }
+    button.secondary:hover {
+      background: #363940;
+    }
+    .status {
+      font-size: 12px;
+      color: #9aa0a6;
+      margin-bottom: 12px;
+      min-height: 18px;
+    }
+    .g-logo {
+      text-align: center;
+      font-size: 28px;
+      font-weight: 700;
+      margin: 4px 0 14px;
+      background: linear-gradient(90deg, #4285f4, #ea4335, #fbbc05, #34a853);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .intro {
+      font-size: 15px;
+      color: #e8eaed;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th {
+      text-align: left;
+      font-size: 13px;
+      font-weight: 700;
+      color: #ffffff;
+      padding: 10px 6px;
+      border-bottom: 1px solid #2e3035;
+    }
+    td {
+      font-size: 13px;
+      padding: 11px 6px;
+      border-bottom: 1px solid #25272b;
+      vertical-align: top;
+    }
+    td:first-child {
+      color: #e8eaed;
+      font-weight: 600;
+      width: 42%;
+    }
+    td:last-child {
+      color: #bdc1c6;
+      width: 58%;
+      word-break: break-word;
+    }
+    .qr-box {
+      margin-top: 16px;
+      background: #ffffff;
+      padding: 16px;
+      border-radius: 8px;
+      width: fit-content;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .qr-box svg {
+      width: 240px;
+      height: 240px;
+      display: block;
+      shape-rendering: crispEdges;
+    }
+    .search-pill {
+      margin-top: 18px;
+      background: #282a2c;
+      border: 1px solid #3c4043;
+      border-radius: 26px;
+      padding: 12px 18px;
+      color: #9aa0a6;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-grid">
+    <!-- Left / Input Panel -->
+    <div class="card">
+      <h3>1. Write / Edit Structured XML</h3>
+      <div class="btn-row">
+        <button type="button" class="secondary" onclick="loadSampleXml()">Load Sample XML</button>
+        <button type="button" class="secondary" onclick="formatXml()">Format XML</button>
+      </div>
+
+      <textarea id="xmlInput" oninput="syncPreview()"></textarea>
+
+      <label for="qrVersion" style="display:block;font-size:12px;color:#9aa0a6;margin-bottom:6px;">
+        QR Grid Density
+      </label>
+      <select id="qrVersion">
+        <option value="0" selected>Auto Grid (Fits any XML length cleanly)</option>
+        <option value="10">Version 10 (57x57 Grid - Classic)</option>
+        <option value="11">Version 11 (61x61 Grid)</option>
+        <option value="14">Version 14 (73x73 Grid)</option>
+      </select>
+
+      <div class="btn-row">
+        <button type="button" onclick="generateQR()">Generate QR</button>
+        <button type="button" class="secondary" onclick="downloadSVG()">Download SVG</button>
+        <button type="button" class="secondary" onclick="downloadHighResPNG()">Download HD PNG</button>
+      </div>
+
+      <div class="status" id="statusMsg"></div>
+      <div class="qr-box" id="qrContainer"></div>
+    </div>
+
+    <!-- Right / Structured Preview Panel -->
+    <div class="card">
+      <div class="g-logo">G</div>
+      <p class="intro">
+        This is <strong>XML data</strong> parsed into structured demographic and address details.
+      </p>
+      <h2>Decoded Information</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Field</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+      <div class="search-pill">Ask anything</div>
+    </div>
+  </div>
+
+  <script>
+    const SAMPLE_XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<PrintLetterBarcodeData
+  uid="[Aadhaar Redacted]"
+  name="Jahiloor Khan"
+  building="ELUMALAI HOUSE"
+  street="PONNERI"
+  landmark="PONNERI B.O"
+  vtcName="Jolarpettai S.O"
+  districtName="Tirupathur"
+  stateName="Tamil Nadu"
+  pincode="635851"/>`;
+
+    const ATTR_LABELS = {
+      uid: "Aadhaar Number",
+      aadhaar: "Aadhaar Number",
+      name: "Name",
+      building: "House / Building",
+      house: "House / Building",
+      street: "Street",
+      landmark: "Landmark",
+      vtcName: "Post Office / VTC",
+      po: "Post Office / VTC",
+      districtName: "District",
+      district: "District",
+      stateName: "State",
+      state: "State",
+      pincode: "Pincode"
+    };
+
+    let currentSvgString = "";
+
+    function loadSampleXml() {
+      document.getElementById("xmlInput").value = SAMPLE_XML;
+      syncPreview();
+      generateQR();
+    }
+
+    function formatXml() {
+      const textarea = document.getElementById("xmlInput");
+      const raw = textarea.value.trim();
+      if (!raw) return;
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(raw, "application/xml");
+      if (doc.querySelector("parsererror")) {
+        document.getElementById("statusMsg").textContent = "Invalid XML syntax. Check tags and quotes.";
+        return;
+      }
+
+      const root = doc.documentElement;
+      if (root && root.attributes.length > 0 && root.children.length === 0) {
+        const attrs = Array.from(root.attributes)
+          .map(a => `  ${a.name}="${a.value}"`)
+          .join("\n");
+        textarea.value = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<${root.tagName}\n${attrs}/>`;
+      }
+      syncPreview();
+    }
+
+    function extractRows(xmlString) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(xmlString, "application/xml");
+      if (doc.querySelector("parsererror")) {
+        return { error: "XML syntax error: please check quotes or closing tags." };
+      }
+
+      const rows = [];
+      const root = doc.documentElement;
+      if (!root) return { rows };
+
+      // 1. Attributes on root or child elements (e.g., <PrintLetterBarcodeData name="..." />)
+      const allElements = [root, ...Array.from(root.getElementsByTagName("*"))];
+      allElements.forEach(el => {
+        Array.from(el.attributes).forEach(attr => {
+          const label = ATTR_LABELS[attr.name] || attr.name;
+          rows.push([label, attr.value]);
+        });
+      });
+
+      // 2. Child elements with text (e.g., <Name>Jahiloor Khan</Name>)
+      Array.from(root.children).forEach(child => {
+        const text = (child.textContent || "").trim();
+        if (text && child.children.length === 0) {
+          const key = child.getAttribute("name") || child.tagName;
+          const label = ATTR_LABELS[key] || key;
+          rows.push([label, text]);
+        }
+      });
+
+      return { rows };
+    }
+
+    function syncPreview() {
+      const xmlString = document.getElementById("xmlInput").value.trim();
+      const tbody = document.getElementById("tableBody");
+      const statusMsg = document.getElementById("statusMsg");
+      tbody.innerHTML = "";
+
+      if (!xmlString) {
+        statusMsg.textContent = "Enter XML to see structured table preview.";
+        return;
+      }
+
+      const { rows, error } = extractRows(xmlString);
+      if (error) {
+        statusMsg.textContent = error;
+        return;
+      }
+
+      statusMsg.textContent = `Parsed ${rows.length} structured field(s).`;
+      rows.forEach(([field, value]) => {
+        const tr = document.createElement("tr");
+        const tdField = document.createElement("td");
+        const tdVal = document.createElement("td");
+        tdField.textContent = field;
+        tdVal.textContent = value;
+        tr.appendChild(tdField);
+        tr.appendChild(tdVal);
+        tbody.appendChild(tr);
+      });
+    }
+
+    function compactXmlForQr(xmlString) {
+      return xmlString
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .replace(/<\?xml[\s\S]*?\?>/gi, "")
+        .replace(/\s+/g, " ")
+        .replace(/>\s+</g, "><")
+        .replace(/\s+\/>/g, "/>")
+        .trim();
+    }
+
+    function generateQR() {
+      const rawXml = document.getElementById("xmlInput").value.trim();
+      const selectedVersion = parseInt(document.getElementById("qrVersion").value, 10);
+      const container = document.getElementById("qrContainer");
+      const statusMsg = document.getElementById("statusMsg");
+
+      if (!rawXml) {
+        alert("Please write or paste XML first.");
+        return;
+      }
+
+      const compact = compactXmlForQr(rawXml);
+
+      try {
+        let qr;
+        if (selectedVersion === 0) {
+          qr = qrcode(0, "M");
+          qr.addData(compact);
+          qr.make();
+          statusMsg.textContent = "QR generated with Auto Grid (ECC-M).";
+        } else {
+          qr = qrcode(selectedVersion, "L");
+          qr.addData(compact);
+          qr.make();
+          statusMsg.textContent = `QR generated on Version ${selectedVersion} (ECC-L).`;
+        }
+
+        const svgTag = qr.createSvgTag({ cellSize: 10, margin: 4 });
+        currentSvgString = svgTag;
+        container.innerHTML = svgTag;
+      } catch (e) {
+        statusMsg.textContent = "XML is too long for this fixed version; switch to Auto Grid or a higher version.";
+      }
+    }
+
+    function downloadSVG() {
+      if (!currentSvgString) {
+        alert("Generate a QR code first.");
+        return;
+      }
+      const blob = new Blob([currentSvgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "structured-qr.svg";
+      link.click();
+    }
+
+    function downloadHighResPNG() {
+      const svgElement = document.querySelector("#qrContainer svg");
+      if (!svgElement) {
+        alert("Generate a QR code first.");
+        return;
+      }
+
+      const canvas = document.createElement("canvas");
+      const size = 1500;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+
+      const svgData = new XMLSerializer().serializeToString(svgElement);
+      const img = new Image();
+      const svgBlob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+
+      img.onload = function () {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+
+        const pngUrl = canvas.toDataURL("image/png");
+        const link = document.createElement("a");
+        link.href = pngUrl;
+        link.download = "structured-qr-1500px.png";
+        link.click();
+      };
+      img.src = url;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadSampleXml();
+    });
+  </script>
+</body>
+</html>
