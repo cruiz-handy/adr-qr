@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Classic Square QR Generator</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <title>Classic QR Generator (sam.png Style)</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <style>
     body {
       font-family: Arial, sans-serif;
@@ -22,12 +22,11 @@
       padding: 24px;
       border-radius: 10px;
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       text-align: center;
     }
-    textarea {
+    textarea, select {
       width: 100%;
-      height: 90px;
       padding: 10px;
       border-radius: 6px;
       border: 1px solid #333;
@@ -35,9 +34,13 @@
       color: #fff;
       box-sizing: border-box;
       margin-bottom: 12px;
+      font-size: 14px;
+    }
+    textarea {
+      height: 85px;
     }
     button {
-      padding: 10px 16px;
+      padding: 10px 14px;
       border: none;
       border-radius: 6px;
       background: #2563eb;
@@ -45,76 +48,120 @@
       font-weight: bold;
       cursor: pointer;
       margin: 4px;
+      font-size: 13px;
     }
     button:hover {
       background: #1d4ed8;
     }
-    #qrcode {
+    #qrContainer {
       margin: 20px auto 12px;
+      background: #ffffff;
+      padding: 18px;
+      width: fit-content;
       display: flex;
       justify-content: center;
-      background: #ffffff;
-      padding: 16px;
-      width: fit-content;
+      align-items: center;
     }
-    #qrcode img, #qrcode canvas {
+    #qrContainer svg {
+      width: 260px;
+      height: 260px;
       display: block;
-      image-rendering: pixelated;
+      shape-rendering: crispEdges;
     }
   </style>
 </head>
 <body>
   <div class="box">
     <h3>QR Code Generator</h3>
-    <textarea id="qrInput" placeholder="Paste your GitHub Pages URL or XML text here..."></textarea>
+    <textarea id="qrInput" placeholder="Paste your short GitHub Pages URL here..."></textarea>
+
+    <select id="qrVersion">
+      <option value="10" selected>Version 10 (57x57 Grid - sam.png Style)</option>
+      <option value="11">Version 11 (61x61 Grid)</option>
+      <option value="8">Version 8 (49x49 Grid - Larger Corner Squares)</option>
+      <option value="0">Auto Grid (Based on text length)</option>
+    </select>
+
     <div>
       <button onclick="generateQR()">Generate QR</button>
-      <button onclick="downloadQR()">Download PNG</button>
+      <button onclick="downloadSVG()">Download SVG</button>
+      <button onclick="downloadHighResPNG()">Download HD PNG</button>
     </div>
-    <div id="qrcode"></div>
+
+    <div id="qrContainer"></div>
   </div>
 
   <script>
-    let qrInstance = null;
+    let currentSvgString = "";
 
     function generateQR() {
       const text = document.getElementById("qrInput").value.trim();
-      const container = document.getElementById("qrcode");
-      container.innerHTML = "";
+      const typeNumber = parseInt(document.getElementById("qrVersion").value, 10);
+      const container = document.getElementById("qrContainer");
 
       if (!text) {
         alert("Please enter a URL or text first.");
         return;
       }
 
-      qrInstance = new QRCode(container, {
-        text: text,
-        width: 240,
-        height: 240,
-        colorDark: "#000000",
-        colorLight: "#ffffff",
-        correctLevel: QRCode.CorrectLevel.H
-      });
+      try {
+        const qr = qrcode(typeNumber, 'M');
+        qr.addData(text);
+        qr.make();
+
+        const svgTag = qr.createSvgTag({ cellSize: 10, margin: 4 });
+        currentSvgString = svgTag;
+        container.innerHTML = svgTag;
+      } catch (e) {
+        alert("Data is slightly long for this grid version. Try Version 11 or Auto Grid.");
+      }
     }
 
-    function downloadQR() {
-      const img = document.querySelector("#qrcode img");
-      const canvas = document.querySelector("#qrcode canvas");
-      let dataUrl = "";
+    function downloadSVG() {
+      if (!currentSvgString) {
+        alert("Generate a QR code first.");
+        return;
+      }
+      const blob = new Blob([currentSvgString], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "qr-code.svg";
+      link.click();
+    }
 
-      if (img && img.src) {
-        dataUrl = img.src;
-      } else if (canvas) {
-        dataUrl = canvas.toDataURL("image/png");
-      } else {
+    function downloadHighResPNG() {
+      const svgElement = document.querySelector("#qrContainer svg");
+      if (!svgElement) {
         alert("Generate a QR code first.");
         return;
       }
 
-      const link = document.createElement("a");
-      link.href = dataUrl;
-      link.download = "qr-code.png";
-      link.click();
+      const canvas = document.createElement("canvas");
+      const size = 1500;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = false;
+
+      const svgData = new XMLSerializer().serializeToString(svgElement);
+      const img = new Image();
+      const svgBlob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(svgBlob);
+
+      img.onload = function () {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, size, size);
+        ctx.drawImage(img, 0, 0, size, size);
+        URL.revokeObjectURL(url);
+
+        const pngUrl = canvas.toDataURL("image/png");
+        const link = document.createElement("a");
+        link.href = pngUrl;
+        link.download = "qr-code-1500px.png";
+        link.click();
+      };
+      img.src = url;
     }
   </script>
 </body>
